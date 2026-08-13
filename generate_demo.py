@@ -17,6 +17,7 @@ Options:
 """
 
 import argparse
+import html
 import re
 from pathlib import Path
 from typing import Dict
@@ -498,10 +499,9 @@ DARK_TEMPLATE = '''<!DOCTYPE html>
 '''
 
 
-def hex_to_rgb(hex_color: str) -> tuple:
-    """Convert hex color to RGB tuple."""
-    hex_color = hex_color.lstrip('#')
-    return tuple(int(hex_color[i:i+2], 16) for i in (0, 2, 4))
+def hex_to_rgb(hex_color: str) -> tuple[int, int, int]:
+    """Convert a validated hexadecimal color to an RGB tuple."""
+    return tuple(int(hex_color[i:i + 2], 16) for i in (1, 3, 5))
 
 
 def darken_color(hex_color: str, factor: float = 0.8) -> str:
@@ -547,7 +547,7 @@ def generate_demo(
     if not business_name:
         raise ValueError("Business name is required")
     
-    if not color.startswith('#') or len(color) != 7:
+    if not re.fullmatch(r"#[0-9a-fA-F]{6}", color):
         raise ValueError("Color must be a valid hex code (e.g., #16a34a)")
     
     if theme not in ['light', 'dark']:
@@ -562,13 +562,13 @@ def generate_demo(
     template = LIGHT_TEMPLATE if theme == 'light' else DARK_TEMPLATE
     
     # Format template
-    html = template.format(
-        business_name=business_name,
+    rendered_html = template.format(
+        business_name=html.escape(business_name, quote=True),
         color=color,
         color_hover=color_hover,
         color_light=color_light,
-        city=city,
-        phone=phone,
+        city=html.escape(city, quote=True),
+        phone=html.escape(phone, quote=True),
         phone_link=phone_link
     )
     
@@ -576,7 +576,7 @@ def generate_demo(
     if not output:
         output = sanitize_filename(business_name)
     
-    return html, output
+    return rendered_html, output
 
 
 def main():
